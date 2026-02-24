@@ -1,0 +1,216 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── ENUMS ──────────────────────────────────────────────
+
+enum CleanerStatus {
+  ACTIVE
+  SUSPENDED
+  REMOVED
+}
+
+enum CleanerTier {
+  ELITE
+  STANDARD
+  LIMITED
+}
+
+enum JobUrgency {
+  NORMAL
+  RUSH
+  EMERGENCY
+}
+
+enum JobStatus {
+  OPEN
+  CLAIMED
+  IN_PROGRESS
+  PENDING_REVIEW
+  COMPLETED
+  FLAGGED
+  REASSIGNED
+  CANCELLED
+}
+
+enum PayoutStatus {
+  PENDING
+  APPROVED
+  PAID
+}
+
+enum AuditAction {
+  CLEANER_REGISTERED
+  CLEANER_UPDATED
+  CLEANER_SUSPENDED
+  CLEANER_REACTIVATED
+  CLEANER_REMOVED
+  JOB_CREATED
+  JOB_CLAIMED
+  JOB_CONFIRMED
+  JOB_CANCELLED
+  JOB_COMPLETED
+  JOB_FLAGGED
+  JOB_REASSIGNED
+  JOB_AUTO_RELEASED
+  WAVE_STARTED
+  EMERGENCY_DISPATCHED
+  PAYOUT_GENERATED
+  PAYOUT_APPROVED
+  DISCIPLINE_SUSPENSION
+  PHOTO_SUBMITTED
+  ANTI_GAMING_ALERT
+}
+
+// ─── MODELS ─────────────────────────────────────────────
+
+model City {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  active    Boolean   @default(true)
+  channelId String?   @map("channel_id")
+  cleaners  Cleaner[]
+  jobs      Job[]
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@map("cities")
+}
+
+model Cleaner {
+  id                 Int            @id @default(autoincrement())
+  discordId          String         @unique @map("discord_id")
+  name               String
+  cityId             Int            @map("city_id")
+  city               City           @relation(fields: [cityId], references: [id])
+  serviceRadius      Float          @default(25) @map("service_radius")
+  rating             Float          @default(5.0)
+  totalJobsCompleted Int            @default(0) @map("total_jobs_completed")
+  onTimePercent      Float          @default(100) @map("on_time_percent")
+  noShowCount        Int            @default(0) @map("no_show_count")
+  status             CleanerStatus  @default(ACTIVE)
+  tier               CleanerTier    @default(STANDARD)
+  maxConcurrentJobs  Int            @default(3) @map("max_concurrent_jobs")
+  preferredTypes     String[]       @default([]) @map("preferred_types")
+  suspendedUntil     DateTime?      @map("suspended_until")
+  lastAssignedAt     DateTime?      @map("last_assigned_at")
+  createdAt          DateTime       @default(now()) @map("created_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
+
+  assignedJobs      Job[]              @relation("AssignedCleaner")
+  jobScores         JobScore[]
+  claimReservations ClaimReservation[]
+  payoutRecords     PayoutRecord[]
+
+  @@index([cityId, status, rating])
+  @@index([discordId])
+  @@index([status, tier])
+  @@map("cleaners")
+}
+
+model Job {
+  id              Int        @id @default(autoincrement())
+  cityId          Int        @map("city_id")
+  city            City       @relation(fields: [cityId], references: [id])
+  zipCode         String     @map("zip_code")
+  propertyType    String     @map("property_type")
+  squareFootage   Int?       @map("square_footage")
+  bedrooms        Int        @default(1)
+  bathrooms       Int        @default(1)
+  scheduledDate   DateTime   @map("scheduled_date")
+  timeWindowStart DateTime   @map("time_window_start")
+  timeWindowEnd   DateTime   @map("time_window_end")
+  basePay         Float      @map("base_pay")
+  currentPay      Float      @map("current_pay")
+  ratingRequired  Float      @default(3.0) @map("rating_required")
+  urgency         JobUrgency @default(NORMAL)
+  status          JobStatus  @default(OPEN)
+  assignedId      Int?       @map("assigned_id")
+  assignedCleaner Cleaner?   @relation("AssignedCleaner", fields: [assignedId], references: [id])
+  photoCount      Int        @default(0) @map("photo_count")
+  photoSubmittedAt DateTime? @map("photo_submitted_at")
+  checklistDone   Boolean    @default(false) @map("checklist_done")
+  clientFeedback  Float?     @map("client_feedback")
+  notes           String?
+  distributionWave Int       @default(0) @map("distribution_wave")
+  messageId       String?    @map("message_id")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  jobScore         JobScore?
+  claimReservations ClaimReservation[]
+
+  @@index([cityId, status, scheduledDate])
+  @@index([status, urgency])
+  @@index([assignedId])
+  @@map("jobs")
+}
+
+model JobScore {
+  id               Int      @id @default(autoincrement())
+  jobId            Int      @unique @map("job_id")
+  job              Job      @relation(fields: [jobId], references: [id])
+  cleanerId        Int      @map("cleaner_id")
+  cleaner          Cleaner  @relation(fields: [cleanerId], references: [id])
+  onTimeScore      Int      @default(0) @map("on_time_score")
+  checklistScore   Int      @default(0) @map("checklist_score")
+  photoScore       Int      @default(0) @map("photo_score")
+  clientScore      Int      @default(0) @map("client_score")
+  totalScore       Int      @default(0) @map("total_score")
+  ratingValue      Float    @default(5.0) @map("rating_value")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@index([cleanerId, createdAt])
+  @@map("job_scores")
+}
+
+model ClaimReservation {
+  id         Int      @id @default(autoincrement())
+  jobId      Int      @map("job_id")
+  job        Job      @relation(fields: [jobId], references: [id])
+  cleanerId  Int      @map("cleaner_id")
+  cleaner    Cleaner  @relation(fields: [cleanerId], references: [id])
+  reservedAt DateTime @default(now()) @map("reserved_at")
+  confirmed  Boolean  @default(false)
+  expired    Boolean  @default(false)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([jobId, cleanerId])
+  @@map("claim_reservations")
+}
+
+model AuditLog {
+  id        Int         @id @default(autoincrement())
+  action    AuditAction
+  actorId   String      @map("actor_id")
+  targetId  String?     @map("target_id")
+  details   Json?
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  @@index([action, createdAt])
+  @@index([actorId])
+  @@map("audit_logs")
+}
+
+model PayoutRecord {
+  id             Int          @id @default(autoincrement())
+  cleanerId      Int          @map("cleaner_id")
+  cleaner        Cleaner      @relation(fields: [cleanerId], references: [id])
+  weekStart      DateTime     @map("week_start")
+  weekEnd        DateTime     @map("week_end")
+  jobsCompleted  Int          @default(0) @map("jobs_completed")
+  jobsFlagged    Int          @default(0) @map("jobs_flagged")
+  totalEarned    Float        @default(0) @map("total_earned")
+  adjustments    Float        @default(0)
+  finalPayout    Float        @default(0) @map("final_payout")
+  status         PayoutStatus @default(PENDING)
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  @@index([cleanerId, weekStart])
+  @@index([status])
+  @@map("payout_records")
+}
