@@ -5,7 +5,7 @@ const prisma = require('../db');
  * @param {Object} params
  * @param {string} params.action - AuditAction enum value
  * @param {string} params.actorId - Discord ID or system identifier
- * @param {string} [params.targetId] - Job ID or Cleaner ID
+ * @param {string} [params.targetId] - Job ID or Worker ID
  * @param {Object} [params.details] - Additional JSON details
  */
 async function log({ action, actorId, targetId = null, details = null }) {

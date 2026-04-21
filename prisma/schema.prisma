@@ -9,13 +9,13 @@ datasource db {
 
 // ─── ENUMS ──────────────────────────────────────────────
 
-enum CleanerStatus {
+enum WorkerStatus {
   ACTIVE
   SUSPENDED
   REMOVED
 }
 
-enum CleanerTier {
+enum WorkerTier {
   ELITE
   STANDARD
   LIMITED
@@ -45,11 +45,11 @@ enum PayoutStatus {
 }
 
 enum AuditAction {
-  CLEANER_REGISTERED
-  CLEANER_UPDATED
-  CLEANER_SUSPENDED
-  CLEANER_REACTIVATED
-  CLEANER_REMOVED
+  Worker_REGISTERED
+  Worker_UPDATED
+  Worker_SUSPENDED
+  Worker_REACTIVATED
+  Worker_REMOVED
   JOB_CREATED
   JOB_CLAIMED
   JOB_CONFIRMED
@@ -74,14 +74,14 @@ model City {
   name      String    @unique
   active    Boolean   @default(true)
   channelId String?   @map("channel_id")
-  cleaners  Cleaner[]
+  Workers  Worker[]
   jobs      Job[]
   createdAt DateTime  @default(now()) @map("created_at")
 
   @@map("cities")
 }
 
-model Cleaner {
+model Worker {
   id                 Int            @id @default(autoincrement())
   discordId          String         @unique @map("discord_id")
   name               String
@@ -92,8 +92,8 @@ model Cleaner {
   totalJobsCompleted Int            @default(0) @map("total_jobs_completed")
   onTimePercent      Float          @default(100) @map("on_time_percent")
   noShowCount        Int            @default(0) @map("no_show_count")
-  status             CleanerStatus  @default(ACTIVE)
-  tier               CleanerTier    @default(STANDARD)
+  status             WorkerStatus  @default(ACTIVE)
+  tier               WorkerTier    @default(STANDARD)
   maxConcurrentJobs  Int            @default(3) @map("max_concurrent_jobs")
   preferredTypes     String[]       @default([]) @map("preferred_types")
   suspendedUntil     DateTime?      @map("suspended_until")
@@ -101,7 +101,7 @@ model Cleaner {
   createdAt          DateTime       @default(now()) @map("created_at")
   updatedAt          DateTime       @updatedAt @map("updated_at")
 
-  assignedJobs      Job[]              @relation("AssignedCleaner")
+  assignedJobs      Job[]              @relation("AssignedWorker")
   jobScores         JobScore[]
   claimReservations ClaimReservation[]
   payoutRecords     PayoutRecord[]
@@ -109,7 +109,7 @@ model Cleaner {
   @@index([cityId, status, rating])
   @@index([discordId])
   @@index([status, tier])
-  @@map("cleaners")
+  @@map("Workers")
 }
 
 model Job {
@@ -130,7 +130,7 @@ model Job {
   urgency         JobUrgency @default(NORMAL)
   status          JobStatus  @default(OPEN)
   assignedId      Int?       @map("assigned_id")
-  assignedCleaner Cleaner?   @relation("AssignedCleaner", fields: [assignedId], references: [id])
+  assignedWorker Worker?   @relation("AssignedWorker", fields: [assignedId], references: [id])
   photoCount      Int        @default(0) @map("photo_count")
   photoSubmittedAt DateTime? @map("photo_submitted_at")
   checklistDone   Boolean    @default(false) @map("checklist_done")
@@ -154,8 +154,8 @@ model JobScore {
   id               Int      @id @default(autoincrement())
   jobId            Int      @unique @map("job_id")
   job              Job      @relation(fields: [jobId], references: [id])
-  cleanerId        Int      @map("cleaner_id")
-  cleaner          Cleaner  @relation(fields: [cleanerId], references: [id])
+  WorkerId        Int      @map("Worker_id")
+  Worker          Worker  @relation(fields: [WorkerId], references: [id])
   onTimeScore      Int      @default(0) @map("on_time_score")
   checklistScore   Int      @default(0) @map("checklist_score")
   photoScore       Int      @default(0) @map("photo_score")
@@ -164,7 +164,7 @@ model JobScore {
   ratingValue      Float    @default(5.0) @map("rating_value")
   createdAt        DateTime @default(now()) @map("created_at")
 
-  @@index([cleanerId, createdAt])
+  @@index([WorkerId, createdAt])
   @@map("job_scores")
 }
 
@@ -172,14 +172,14 @@ model ClaimReservation {
   id         Int      @id @default(autoincrement())
   jobId      Int      @map("job_id")
   job        Job      @relation(fields: [jobId], references: [id])
-  cleanerId  Int      @map("cleaner_id")
-  cleaner    Cleaner  @relation(fields: [cleanerId], references: [id])
+  WorkerId  Int      @map("Worker_id")
+  Worker    Worker  @relation(fields: [WorkerId], references: [id])
   reservedAt DateTime @default(now()) @map("reserved_at")
   confirmed  Boolean  @default(false)
   expired    Boolean  @default(false)
   createdAt  DateTime @default(now()) @map("created_at")
 
-  @@index([jobId, cleanerId])
+  @@index([jobId, WorkerId])
   @@map("claim_reservations")
 }
 
@@ -198,8 +198,8 @@ model AuditLog {
 
 model PayoutRecord {
   id             Int          @id @default(autoincrement())
-  cleanerId      Int          @map("cleaner_id")
-  cleaner        Cleaner      @relation(fields: [cleanerId], references: [id])
+  WorkerId      Int          @map("Worker_id")
+  Worker        Worker      @relation(fields: [WorkerId], references: [id])
   weekStart      DateTime     @map("week_start")
   weekEnd        DateTime     @map("week_end")
   jobsCompleted  Int          @default(0) @map("jobs_completed")
@@ -210,7 +210,7 @@ model PayoutRecord {
   status         PayoutStatus @default(PENDING)
   createdAt      DateTime     @default(now()) @map("created_at")
 
-  @@index([cleanerId, weekStart])
+  @@index([WorkerId, weekStart])
   @@index([status])
   @@map("payout_records")
 }

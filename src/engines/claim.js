@@ -13,14 +13,14 @@ const confirmationTimers = new Map();
 async function handleClaim(interaction, jobId) {
   await interaction.deferReply({ ephemeral: true });
 
-  // Find cleaner
-  const cleaner = await prisma.cleaner.findUnique({
+  // Find Worker
+  const Worker = await prisma.Worker.findUnique({
     where: { discordId: interaction.user.id },
     include: { city: true },
   });
 
-  if (!cleaner) {
-    return interaction.editReply('❌ You are not registered as a cleaner. Use `/register-cleaner` first.');
+  if (!Worker) {
+    return interaction.editReply('❌ You are not registered as a Worker. Use `/register-Worker` first.');
   }
 
   // Find job
@@ -39,39 +39,39 @@ async function handleClaim(interaction, jobId) {
     return interaction.editReply('❌ This job has already been claimed or is no longer available.');
   }
 
-  if (cleaner.status !== 'ACTIVE') {
+  if (Worker.status !== 'ACTIVE') {
     return interaction.editReply('❌ Your account is not active.');
   }
 
-  if (cleaner.rating < job.ratingRequired) {
-    return interaction.editReply(`❌ Your rating (${cleaner.rating.toFixed(2)}) is below the required ${job.ratingRequired}.`);
+  if (Worker.rating < job.ratingRequired) {
+    return interaction.editReply(`❌ Your rating (${Worker.rating.toFixed(2)}) is below the required ${job.ratingRequired}.`);
   }
 
-  if (cleaner.cityId !== job.cityId) {
+  if (Worker.cityId !== job.cityId) {
     return interaction.editReply('❌ This job is not in your city.');
   }
 
   // Check suspension
-  if (cleaner.suspendedUntil && new Date(cleaner.suspendedUntil) > new Date()) {
-    return interaction.editReply(`❌ You are suspended until <t:${Math.floor(new Date(cleaner.suspendedUntil).getTime() / 1000)}:F>.`);
+  if (Worker.suspendedUntil && new Date(Worker.suspendedUntil) > new Date()) {
+    return interaction.editReply(`❌ You are suspended until <t:${Math.floor(new Date(Worker.suspendedUntil).getTime() / 1000)}:F>.`);
   }
 
   // Check max concurrent
   const activeJobs = await prisma.job.count({
     where: {
-      assignedId: cleaner.id,
+      assignedId: Worker.id,
       status: { in: ['CLAIMED', 'IN_PROGRESS'] },
     },
   });
 
-  if (activeJobs >= cleaner.maxConcurrentJobs) {
-    return interaction.editReply(`❌ You already have ${activeJobs} active job(s) (max: ${cleaner.maxConcurrentJobs}).`);
+  if (activeJobs >= Worker.maxConcurrentJobs) {
+    return interaction.editReply(`❌ You already have ${activeJobs} active job(s) (max: ${Worker.maxConcurrentJobs}).`);
   }
 
   // Check schedule conflict
   const conflict = await prisma.job.findFirst({
     where: {
-      assignedId: cleaner.id,
+      assignedId: Worker.id,
       status: { in: ['CLAIMED', 'IN_PROGRESS'] },
       timeWindowStart: { lt: job.timeWindowEnd },
       timeWindowEnd: { gt: job.timeWindowStart },
@@ -88,7 +88,7 @@ async function handleClaim(interaction, jobId) {
   await prisma.claimReservation.create({
     data: {
       jobId: job.id,
-      cleanerId: cleaner.id,
+      WorkerId: Worker.id,
     },
   });
 
@@ -97,7 +97,7 @@ async function handleClaim(interaction, jobId) {
     where: { id: job.id },
     data: {
       status: 'CLAIMED',
-      assignedId: cleaner.id,
+      assignedId: Worker.id,
     },
   });
 
@@ -108,7 +108,7 @@ async function handleClaim(interaction, jobId) {
     action: 'JOB_CLAIMED',
     actorId: interaction.user.id,
     targetId: String(job.id),
-    details: { cleanerId: cleaner.id },
+    details: { WorkerId: Worker.id },
   });
 
   // Send confirmation DM
@@ -116,15 +116,15 @@ async function handleClaim(interaction, jobId) {
   try {
     await interaction.user.send({ embeds: [embed], components: [row] });
   } catch (err) {
-    console.error('Could not DM cleaner for confirmation:', err.message);
+    console.error('Could not DM Worker for confirmation:', err.message);
   }
 
   await interaction.editReply('✅ Job reserved! Check your DMs to confirm within 15 minutes.');
 
   // Start 15-minute confirmation timer
-  const timerKey = `${job.id}_${cleaner.id}`;
+  const timerKey = `${job.id}_${Worker.id}`;
   const timer = setTimeout(async () => {
-    await autoRelease(job.id, cleaner.id, interaction.client);
+    await autoRelease(job.id, Worker.id, interaction.client);
   }, config.CONFIRMATION_TIMEOUT);
 
   confirmationTimers.set(timerKey, timer);
@@ -134,18 +134,18 @@ async function handleClaim(interaction, jobId) {
  * Handle confirmation button.
  */
 async function handleConfirm(interaction, jobId) {
-  const cleaner = await prisma.cleaner.findUnique({
+  const Worker = await prisma.Worker.findUnique({
     where: { discordId: interaction.user.id },
   });
 
-  if (!cleaner) {
+  if (!Worker) {
     return interaction.reply({ content: '❌ Not registered.', ephemeral: true });
   }
 
   const reservation = await prisma.claimReservation.findFirst({
     where: {
       jobId,
-      cleanerId: cleaner.id,
+      WorkerId: Worker.id,
       confirmed: false,
       expired: false,
     },
@@ -168,13 +168,13 @@ async function handleConfirm(interaction, jobId) {
     data: { status: 'IN_PROGRESS' },
   });
 
-  await prisma.cleaner.update({
-    where: { id: cleaner.id },
+  await prisma.Worker.update({
+    where: { id: Worker.id },
     data: { lastAssignedAt: new Date() },
   });
 
   // Cancel the auto-release timer
-  const timerKey = `${jobId}_${cleaner.id}`;
+  const timerKey = `${jobId}_${Worker.id}`;
   const timer = confirmationTimers.get(timerKey);
   if (timer) {
     clearTimeout(timer);
@@ -194,30 +194,30 @@ async function handleConfirm(interaction, jobId) {
  * Handle decline button.
  */
 async function handleDecline(interaction, jobId) {
-  const cleaner = await prisma.cleaner.findUnique({
+  const Worker = await prisma.Worker.findUnique({
     where: { discordId: interaction.user.id },
   });
 
-  if (!cleaner) {
+  if (!Worker) {
     return interaction.reply({ content: '❌ Not registered.', ephemeral: true });
   }
 
-  await autoRelease(jobId, cleaner.id, interaction.client);
+  await autoRelease(jobId, Worker.id, interaction.client);
   await interaction.reply({ content: `Job #${jobId} released back to the pool.`, ephemeral: true });
 }
 
 /**
  * Auto-release a job if not confirmed in time.
  */
-async function autoRelease(jobId, cleanerId, client) {
-  const timerKey = `${jobId}_${cleanerId}`;
+async function autoRelease(jobId, WorkerId, client) {
+  const timerKey = `${jobId}_${WorkerId}`;
   confirmationTimers.delete(timerKey);
 
   // Expire reservation
   const reservation = await prisma.claimReservation.findFirst({
     where: {
       jobId,
-      cleanerId,
+      WorkerId,
       confirmed: false,
       expired: false,
     },
@@ -230,13 +230,13 @@ async function autoRelease(jobId, cleanerId, client) {
     });
   }
 
-  // Check if job is still claimed by this cleaner
+  // Check if job is still claimed by this Worker
   const job = await prisma.job.findUnique({
     where: { id: jobId },
     include: { city: true },
   });
 
-  if (job && job.assignedId === cleanerId && job.status === 'CLAIMED') {
+  if (job && job.assignedId === WorkerId && job.status === 'CLAIMED') {
     // Release the job
     const updatedJob = await prisma.job.update({
       where: { id: jobId },
@@ -252,10 +252,10 @@ async function autoRelease(jobId, cleanerId, client) {
       action: 'JOB_AUTO_RELEASED',
       actorId: 'SYSTEM',
       targetId: String(jobId),
-      details: { cleanerId },
+      details: { WorkerId },
     });
 
-    console.log(`⏱️ Auto-released Job #${jobId} (cleaner ${cleanerId} did not confirm)`);
+    console.log(`⏱️ Auto-released Job #${jobId} (Worker ${WorkerId} did not confirm)`);
 
     // Re-distribute
     if (client) {

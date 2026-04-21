@@ -5,10 +5,10 @@ const auditService = require('../../services/auditService');
 
 module.exports = {
   data: new SlashCommandBuilder()
-    .setName('suspend-cleaner')
-    .setDescription('Suspend or reactivate a cleaner (Dispatch Manager)')
+    .setName('suspend-Worker')
+    .setDescription('Suspend or reactivate a Worker (Dispatch Manager)')
     .addUserOption((opt) =>
-      opt.setName('user').setDescription('The cleaner to suspend/reactivate').setRequired(true)
+      opt.setName('user').setDescription('The Worker to suspend/reactivate').setRequired(true)
     )
     .addStringOption((opt) =>
       opt.setName('action').setDescription('Action').setRequired(true)
@@ -31,12 +31,12 @@ module.exports = {
     const action = interaction.options.getString('action');
     const reason = interaction.options.getString('reason') || 'No reason provided';
 
-    const cleaner = await prisma.cleaner.findUnique({
+    const Worker = await prisma.Worker.findUnique({
       where: { discordId: targetUser.id },
     });
 
-    if (!cleaner) {
-      return interaction.reply({ content: '❌ That user is not registered as a cleaner.', ephemeral: true });
+    if (!Worker) {
+      return interaction.reply({ content: '❌ That user is not registered as a Worker.', ephemeral: true });
     }
 
     let updateData = {};
@@ -46,37 +46,37 @@ module.exports = {
     switch (action) {
       case 'suspend_7':
         updateData = { suspendedUntil: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) };
-        auditAction = 'CLEANER_SUSPENDED';
-        message = `⏸️ ${cleaner.name} suspended for 7 days.`;
+        auditAction = 'Worker_SUSPENDED';
+        message = `⏸️ ${Worker.name} suspended for 7 days.`;
         break;
       case 'suspend_30':
         updateData = { suspendedUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) };
-        auditAction = 'CLEANER_SUSPENDED';
-        message = `⏸️ ${cleaner.name} suspended for 30 days.`;
+        auditAction = 'Worker_SUSPENDED';
+        message = `⏸️ ${Worker.name} suspended for 30 days.`;
         break;
       case 'suspend_indef':
         updateData = { status: 'SUSPENDED', suspendedUntil: null };
-        auditAction = 'CLEANER_SUSPENDED';
-        message = `⛔ ${cleaner.name} suspended indefinitely.`;
+        auditAction = 'Worker_SUSPENDED';
+        message = `⛔ ${Worker.name} suspended indefinitely.`;
         break;
       case 'reactivate':
         updateData = { status: 'ACTIVE', suspendedUntil: null };
-        auditAction = 'CLEANER_REACTIVATED';
-        message = `🟢 ${cleaner.name} reactivated.`;
+        auditAction = 'Worker_REACTIVATED';
+        message = `🟢 ${Worker.name} reactivated.`;
         break;
       case 'remove':
         updateData = { status: 'REMOVED' };
-        auditAction = 'CLEANER_REMOVED';
-        message = `⚫ ${cleaner.name} removed from the system.`;
+        auditAction = 'Worker_REMOVED';
+        message = `⚫ ${Worker.name} removed from the system.`;
         break;
     }
 
-    await prisma.cleaner.update({ where: { id: cleaner.id }, data: updateData });
+    await prisma.Worker.update({ where: { id: Worker.id }, data: updateData });
 
     await auditService.log({
       action: auditAction,
       actorId: interaction.user.id,
-      targetId: String(cleaner.id),
+      targetId: String(Worker.id),
       details: { reason, actionType: action },
     });
 

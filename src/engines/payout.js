@@ -3,7 +3,7 @@ const auditService = require('../services/auditService');
 const { payoutEmbed } = require('../utils/embeds');
 
 /**
- * Generate weekly payout records for all cleaners.
+ * Generate weekly payout records for all Workers.
  * Called by the Sunday night cron.
  */
 async function generateWeeklyPayouts(client) {
@@ -17,14 +17,14 @@ async function generateWeeklyPayouts(client) {
   weekStart.setDate(weekStart.getDate() - 6);
   weekStart.setHours(0, 0, 0, 0);
 
-  // Find all cleaners who completed jobs this week
+  // Find all Workers who completed jobs this week
   const completedJobs = await prisma.job.findMany({
     where: {
       status: 'COMPLETED',
       updatedAt: { gte: weekStart, lte: weekEnd },
       assignedId: { not: null },
     },
-    include: { assignedCleaner: true },
+    include: { assignedWorker: true },
   });
 
   const flaggedJobs = await prisma.job.findMany({
@@ -35,40 +35,40 @@ async function generateWeeklyPayouts(client) {
     },
   });
 
-  // Group by cleaner
-  const cleanerMap = new Map();
+  // Group by Worker
+  const WorkerMap = new Map();
 
   for (const job of completedJobs) {
-    if (!cleanerMap.has(job.assignedId)) {
-      cleanerMap.set(job.assignedId, {
-        cleanerId: job.assignedId,
+    if (!WorkerMap.has(job.assignedId)) {
+      WorkerMap.set(job.assignedId, {
+        WorkerId: job.assignedId,
         completed: [],
         flagged: [],
       });
     }
-    cleanerMap.get(job.assignedId).completed.push(job);
+    WorkerMap.get(job.assignedId).completed.push(job);
   }
 
   for (const job of flaggedJobs) {
-    if (!cleanerMap.has(job.assignedId)) {
-      cleanerMap.set(job.assignedId, {
-        cleanerId: job.assignedId,
+    if (!WorkerMap.has(job.assignedId)) {
+      WorkerMap.set(job.assignedId, {
+        WorkerId: job.assignedId,
         completed: [],
         flagged: [],
       });
     }
-    cleanerMap.get(job.assignedId).flagged.push(job);
+    WorkerMap.get(job.assignedId).flagged.push(job);
   }
 
   const payouts = [];
 
-  for (const [cleanerId, data] of cleanerMap) {
+  for (const [WorkerId, data] of WorkerMap) {
     const totalEarned = data.completed.reduce((sum, j) => sum + j.currentPay, 0);
     const finalPayout = totalEarned; // adjustments can be added later
 
     const payout = await prisma.payoutRecord.create({
       data: {
-        cleanerId,
+        WorkerId,
         weekStart,
         weekEnd,
         jobsCompleted: data.completed.length,
@@ -78,7 +78,7 @@ async function generateWeeklyPayouts(client) {
         finalPayout,
         status: 'PENDING',
       },
-      include: { cleaner: true },
+      include: { Worker: true },
     });
 
     payouts.push(payout);
@@ -86,7 +86,7 @@ async function generateWeeklyPayouts(client) {
     await auditService.log({
       action: 'PAYOUT_GENERATED',
       actorId: 'SYSTEM',
-      targetId: String(cleanerId),
+      targetId: String(WorkerId),
       details: {
         weekStart: weekStart.toISOString(),
         weekEnd: weekEnd.toISOString(),
@@ -109,7 +109,7 @@ async function generateWeeklyPayouts(client) {
         } else {
           await payoutChannel.send(
             `📊 **Weekly Payout Report** — ${weekStart.toLocaleDateString()} to ${weekEnd.toLocaleDateString()}\n` +
-            `**${payouts.length}** cleaner(s) | **${completedJobs.length}** jobs completed`
+            `**${payouts.length}** Worker(s) | **${completedJobs.length}** jobs completed`
           );
 
           for (const payout of payouts) {

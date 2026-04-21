@@ -22,7 +22,7 @@ async function createJob(data) {
 async function getById(id) {
   return prisma.job.findUnique({
     where: { id },
-    include: { city: true, assignedCleaner: true },
+    include: { city: true, assignedWorker: true },
   });
 }
 
@@ -45,7 +45,7 @@ async function cancelJob(jobId, actorId) {
 }
 
 /**
- * Reassign a job — unassign current cleaner, set back to OPEN.
+ * Reassign a job — unassign current Worker, set back to OPEN.
  */
 async function reassignJob(jobId, actorId) {
   const job = await prisma.job.update({
@@ -77,7 +77,7 @@ async function approveJob(interaction, jobId) {
 
   const job = await prisma.job.findUnique({
     where: { id: jobId },
-    include: { assignedCleaner: true },
+    include: { assignedWorker: true },
   });
 
   if (!job || job.status !== 'PENDING_REVIEW') {
@@ -90,9 +90,9 @@ async function approveJob(interaction, jobId) {
     data: { status: 'COMPLETED' },
   });
 
-  // Update cleaner stats
+  // Update Worker stats
   if (job.assignedId) {
-    await prisma.cleaner.update({
+    await prisma.Worker.update({
       where: { id: job.assignedId },
       data: { totalJobsCompleted: { increment: 1 } },
     });
@@ -133,19 +133,19 @@ async function flagJobFromButton(interaction, jobId) {
 }
 
 /**
- * Mark checklist as done (cleaner button).
+ * Mark checklist as done (Worker button).
  */
 async function markChecklistDone(interaction, jobId) {
-  const cleaner = await prisma.cleaner.findUnique({
+  const Worker = await prisma.Worker.findUnique({
     where: { discordId: interaction.user.id },
   });
 
-  if (!cleaner) {
-    return interaction.reply({ content: '❌ You are not registered as a cleaner.', ephemeral: true });
+  if (!Worker) {
+    return interaction.reply({ content: '❌ You are not registered as a Worker.', ephemeral: true });
   }
 
   const job = await prisma.job.findUnique({ where: { id: jobId } });
-  if (!job || job.assignedId !== cleaner.id) {
+  if (!job || job.assignedId !== Worker.id) {
     return interaction.reply({ content: '❌ You are not assigned to this job.', ephemeral: true });
   }
 

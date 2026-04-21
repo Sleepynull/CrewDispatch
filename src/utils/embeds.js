@@ -71,9 +71,9 @@ function claimConfirmEmbed(job) {
 }
 
 /**
- * Cleaner profile embed.
+ * Worker profile embed.
  */
-function cleanerProfileEmbed(cleaner) {
+function workerProfileEmbed(Worker) {
   const statusEmoji = {
     ACTIVE: '🟢',
     SUSPENDED: '🔴',
@@ -81,20 +81,20 @@ function cleanerProfileEmbed(cleaner) {
   };
 
   return new EmbedBuilder()
-    .setTitle(`${statusEmoji[cleaner.status]} ${cleaner.name}`)
-    .setColor(cleaner.status === 'ACTIVE' ? 0x2ecc71 : 0xe74c3c)
+    .setTitle(`${statusEmoji[Worker.status]} ${Worker.name}`)
+    .setColor(Worker.status === 'ACTIVE' ? 0x2ecc71 : 0xe74c3c)
     .addFields(
-      { name: 'Tier', value: cleaner.tier, inline: true },
-      { name: 'Rating', value: `${cleaner.rating.toFixed(2)}⭐`, inline: true },
-      { name: 'Status', value: cleaner.status, inline: true },
-      { name: 'Jobs Completed', value: `${cleaner.totalJobsCompleted}`, inline: true },
-      { name: 'On-Time %', value: `${cleaner.onTimePercent.toFixed(1)}%`, inline: true },
-      { name: 'No-Shows', value: `${cleaner.noShowCount}`, inline: true },
-      { name: 'City', value: cleaner.city?.name || 'N/A', inline: true },
-      { name: 'Radius', value: `${cleaner.serviceRadius} mi`, inline: true },
-      { name: 'Max Concurrent', value: `${cleaner.maxConcurrentJobs}`, inline: true },
+      { name: 'Tier', value: Worker.tier, inline: true },
+      { name: 'Rating', value: `${Worker.rating.toFixed(2)}⭐`, inline: true },
+      { name: 'Status', value: Worker.status, inline: true },
+      { name: 'Jobs Completed', value: `${Worker.totalJobsCompleted}`, inline: true },
+      { name: 'On-Time %', value: `${Worker.onTimePercent.toFixed(1)}%`, inline: true },
+      { name: 'No-Shows', value: `${Worker.noShowCount}`, inline: true },
+      { name: 'City', value: Worker.city?.name || 'N/A', inline: true },
+      { name: 'Radius', value: `${Worker.serviceRadius} mi`, inline: true },
+      { name: 'Max Concurrent', value: `${Worker.maxConcurrentJobs}`, inline: true },
     )
-    .setFooter({ text: `Cleaner ID: ${cleaner.id}` })
+    .setFooter({ text: `Worker ID: ${Worker.id}` })
     .setTimestamp();
 }
 
@@ -114,18 +114,18 @@ function dashboardEmbed(stats) {
       { name: 'Flagged', value: `${stats.flaggedJobs}`, inline: true },
       { name: 'Late Jobs', value: `${stats.lateJobs}`, inline: true },
       { name: 'No-Show Alerts', value: `${stats.noShowAlerts}`, inline: true },
-      { name: 'Active Cleaners', value: `${stats.activeCleaners}`, inline: true },
+      { name: 'Active Workers', value: `${stats.activeWorkers}`, inline: true },
       { name: 'Weekly Revenue', value: `$${stats.weeklyRevenue.toFixed(2)}`, inline: true },
     )
     .setTimestamp();
 }
 
 /**
- * Payout report embed for a single cleaner.
+ * Payout report embed for a single Worker.
  */
 function payoutEmbed(payout) {
   return new EmbedBuilder()
-    .setTitle(`💰 Payout — ${payout.cleaner?.name || 'Cleaner'}`)
+    .setTitle(`💰 Payout — ${payout.Worker?.name || 'Worker'}`)
     .setColor(0x2ecc71)
     .addFields(
       { name: 'Week', value: `${payout.weekStart.toLocaleDateString()} – ${payout.weekEnd.toLocaleDateString()}`, inline: false },
@@ -147,7 +147,7 @@ function jobReviewEmbed(job) {
     .setTitle(`🔍 Review Job #${job.id}`)
     .setColor(0xf39c12)
     .addFields(
-      { name: 'Cleaner', value: job.assignedCleaner?.name || 'N/A', inline: true },
+      { name: 'Worker', value: job.assignedWorker?.name || 'N/A', inline: true },
       { name: 'Property', value: `${job.propertyType} — ${job.bedrooms}BR/${job.bathrooms}BA`, inline: true },
       { name: 'Photos', value: `${job.photoCount} submitted`, inline: true },
       { name: 'Checklist', value: job.checklistDone ? '✅ Done' : '❌ Not done', inline: true },
@@ -171,7 +171,7 @@ function jobReviewEmbed(job) {
 module.exports = {
   jobEmbed,
   claimConfirmEmbed,
-  cleanerProfileEmbed,
+  workerProfileEmbed,
   dashboardEmbed,
   payoutEmbed,
   jobReviewEmbed,

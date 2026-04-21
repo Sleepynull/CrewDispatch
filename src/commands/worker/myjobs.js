@@ -1,5 +1,5 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
-const cleanerService = require('../../services/cleanerService');
+const workerService = require('../../services/workerService');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -7,12 +7,12 @@ module.exports = {
     .setDescription('View your active and upcoming jobs'),
 
   async execute(interaction) {
-    const cleaner = await cleanerService.getByDiscordId(interaction.user.id);
-    if (!cleaner) {
+    const Worker = await workerService.getByDiscordId(interaction.user.id);
+    if (!Worker) {
       return interaction.reply({ content: '❌ Not registered.', ephemeral: true });
     }
 
-    const jobs = await cleanerService.getActiveJobs(cleaner.id);
+    const jobs = await workerService.getActiveJobs(Worker.id);
 
     if (jobs.length === 0) {
       return interaction.reply({ content: '📋 You have no active jobs.', ephemeral: true });

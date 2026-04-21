@@ -8,7 +8,7 @@ const distribution = require('../../engines/distribution');
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('create-job')
-    .setDescription('Create a new cleaning job (Dispatch Manager)')
+    .setDescription('Create a new service job (Dispatch Manager)')
     .addStringOption((opt) => opt.setName('city').setDescription('City name').setRequired(true))
     .addStringOption((opt) => opt.setName('zip').setDescription('Zip code').setRequired(true))
     .addStringOption((opt) =>
@@ -29,7 +29,7 @@ module.exports = {
     .addIntegerOption((opt) => opt.setName('bedrooms').setDescription('Number of bedrooms').setRequired(false))
     .addIntegerOption((opt) => opt.setName('bathrooms').setDescription('Number of bathrooms').setRequired(false))
     .addIntegerOption((opt) => opt.setName('sqft').setDescription('Square footage').setRequired(false))
-    .addNumberOption((opt) => opt.setName('min-rating').setDescription('Minimum cleaner rating (default: 3.0)').setRequired(false))
+    .addNumberOption((opt) => opt.setName('min-rating').setDescription('Minimum Worker rating (default: 3.0)').setRequired(false))
     .addStringOption((opt) =>
       opt.setName('urgency').setDescription('Urgency level').setRequired(false)
         .addChoices(

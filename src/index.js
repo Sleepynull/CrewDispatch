@@ -19,7 +19,7 @@ const client = new Client({
 // ── Load commands ──
 client.commands = new Collection();
 
-const commandFolders = ['cleaner', 'job', 'dispatch'];
+const commandFolders = ['worker', 'job', 'dispatch'];
 for (const folder of commandFolders) {
   const folderPath = path.join(__dirname, 'commands', folder);
   if (!fs.existsSync(folderPath)) continue;

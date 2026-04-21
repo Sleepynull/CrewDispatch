@@ -6,7 +6,7 @@ const path = require('path');
 const commands = [];
 
 // Load all command files from subdirectories
-const commandFolders = ['cleaner', 'job', 'dispatch'];
+const commandFolders = ['worker', 'job', 'dispatch'];
 
 for (const folder of commandFolders) {
   const folderPath = path.join(__dirname, folder);

@@ -1,7 +1,7 @@
 {
-  "name": "cruisecleandispatchbot",
+  "name": "CrewDispatchdispatchbot",
   "version": "1.0.0",
-  "description": "CruiseClean Dispatch Bot - Discord-based cleaning logistics platform",
+  "description": "CrewDispatch Bot - Discord-based workforce dispatch platform",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",

@@ -1,6 +1,6 @@
-# CruiseClean Dispatch Bot
+# CrewDispatch Bot
 
-Discord-based cleaning logistics platform for managing 50+ cleaners in Austin (multi-city ready).
+Discord-based workforce dispatch platform for managing 50+ workers across multiple cities.
 
 ## Features
 
@@ -17,12 +17,12 @@ Discord-based cleaning logistics platform for managing 50+ cleaners in Austin (m
 
 ## Slash Commands
 
-### Cleaner Commands
+### Worker Commands
 | Command | Description |
 |---------|-------------|
-| `/register-cleaner` | Register as a cleaner |
-| `/cleaner-profile` | View your profile |
-| `/cleaner-status` | Set active/inactive |
+| `/register-Worker` | Register as a Worker |
+| `/Worker-profile` | View your profile |
+| `/Worker-status` | Set active/inactive |
 | `/my-jobs` | View your active jobs |
 
 ### Job Commands (Dispatch Manager)
@@ -39,7 +39,7 @@ Discord-based cleaning logistics platform for managing 50+ cleaners in Austin (m
 | `/dashboard` | View dispatch dashboard |
 | `/payout-report` | View/approve weekly payouts |
 | `/audit-log` | Query the audit trail |
-| `/suspend-cleaner` | Suspend/reactivate a cleaner |
+| `/suspend-Worker` | Suspend/reactivate a Worker |
 
 ## Setup
 
@@ -51,7 +51,7 @@ Discord-based cleaning logistics platform for managing 50+ cleaners in Austin (m
 ### 1. Clone & Install
 ```bash
 git clone <your-repo-url>
-cd CruiseCleanDispatchBot
+cd CrewDispatchDispatchBot
 npm install
 ```
 
@@ -80,7 +80,7 @@ npm start
 ## Discord Server Setup
 
 Create these channels:
-- `#available-jobs-austin` (and future cities)
+- `#available-jobs-your city` (and future cities)
 - `#job-photo-submissions`
 - `#dispatch-alerts`
 - `#dispatch-payouts`
@@ -106,7 +106,7 @@ src/
 ├── index.js              # Bot entry, client setup
 ├── config.js             # Environment configuration
 ├── db.js                 # Prisma client
-├── commands/             # Slash commands (cleaner, job, dispatch)
+├── commands/             # Slash commands (Worker, job, dispatch)
 ├── engines/              # Core business logic
 │   ├── distribution.js   # 3-wave distribution
 │   ├── claim.js          # Reservation + confirmation

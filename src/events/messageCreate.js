@@ -37,7 +37,7 @@ module.exports = {
     // Find the job
     const job = await prisma.job.findUnique({
       where: { id: jobId },
-      include: { assignedCleaner: true, city: true },
+      include: { assignedWorker: true, city: true },
     });
 
     if (!job) {
@@ -45,8 +45,8 @@ module.exports = {
       return;
     }
 
-    // Verify the submitter is the assigned cleaner
-    if (!job.assignedCleaner || job.assignedCleaner.discordId !== message.author.id) {
+    // Verify the submitter is the assigned Worker
+    if (!job.assignedWorker || job.assignedWorker.discordId !== message.author.id) {
       await message.reply('❌ You are not assigned to this job.');
       return;
     }
@@ -69,7 +69,7 @@ module.exports = {
         photoSubmittedAt: new Date(),
         status: 'PENDING_REVIEW',
       },
-      include: { assignedCleaner: true, city: true },
+      include: { assignedWorker: true, city: true },
     });
 
     // Audit log
@@ -103,7 +103,7 @@ module.exports = {
     );
 
     await message.reply({
-      content: `📸 **${updatedJob.photoCount}/${requiredCount}** photos received for Job #${jobId}.\nPlease confirm that the cleaning checklist is complete:`,
+      content: `📸 **${updatedJob.photoCount}/${requiredCount}** photos received for Job #${jobId}.\nPlease confirm that the task checklist is complete:`,
       components: [checklistRow],
     });
 

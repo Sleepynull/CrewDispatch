@@ -36,7 +36,7 @@ function startScheduler(client) {
       const prisma = require('../db');
       const now = new Date();
 
-      const reactivated = await prisma.cleaner.updateMany({
+      const reactivated = await prisma.Worker.updateMany({
         where: {
           status: 'ACTIVE',
           suspendedUntil: { lt: now, not: null },

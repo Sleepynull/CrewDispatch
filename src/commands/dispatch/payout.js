@@ -26,7 +26,7 @@ module.exports = {
     if (action === 'view') {
       const pending = await prisma.payoutRecord.findMany({
         where: { status: 'PENDING' },
-        include: { cleaner: true },
+        include: { Worker: true },
         orderBy: { createdAt: 'desc' },
         take: 20,
       });

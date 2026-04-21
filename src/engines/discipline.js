@@ -3,16 +3,16 @@ const config = require('../config');
 const auditService = require('../services/auditService');
 
 /**
- * Record a no-show for a cleaner and apply suspension if needed.
+ * Record a no-show for a Worker and apply suspension if needed.
  * Called when a job time window expires with no photo submission.
  */
-async function recordNoShow(cleanerId, jobId) {
-  const cleaner = await prisma.cleaner.findUnique({ where: { id: cleanerId } });
-  if (!cleaner) return;
+async function recordNoShow(WorkerId, jobId) {
+  const Worker = await prisma.Worker.findUnique({ where: { id: WorkerId } });
+  if (!Worker) return;
 
   // Increment no-show count
-  const updated = await prisma.cleaner.update({
-    where: { id: cleanerId },
+  const updated = await prisma.Worker.update({
+    where: { id: WorkerId },
     data: { noShowCount: { increment: 1 } },
   });
 
@@ -24,7 +24,7 @@ async function recordNoShow(cleanerId, jobId) {
   const recentNoShows = await prisma.auditLog.count({
     where: {
       action: 'DISCIPLINE_SUSPENSION',
-      targetId: String(cleanerId),
+      targetId: String(WorkerId),
       createdAt: { gte: windowStart },
     },
   });
@@ -50,8 +50,8 @@ async function recordNoShow(cleanerId, jobId) {
     ? new Date(Date.now() + suspensionDays * 24 * 60 * 60 * 1000)
     : null;
 
-  await prisma.cleaner.update({
-    where: { id: cleanerId },
+  await prisma.Worker.update({
+    where: { id: WorkerId },
     data: {
       status: requiresManualReview ? 'SUSPENDED' : 'ACTIVE',
       suspendedUntil: requiresManualReview ? null : suspendedUntil,
@@ -67,7 +67,7 @@ async function recordNoShow(cleanerId, jobId) {
   await auditService.log({
     action: 'DISCIPLINE_SUSPENSION',
     actorId: 'SYSTEM',
-    targetId: String(cleanerId),
+    targetId: String(WorkerId),
     details: {
       jobId,
       totalNoShows,
@@ -97,7 +97,7 @@ async function checkOverdueJobs(client) {
       timeWindowEnd: { lt: now },
       photoSubmittedAt: null, // No photos submitted
     },
-    include: { assignedCleaner: true, city: true },
+    include: { assignedWorker: true, city: true },
   });
 
   const guild = client.guilds.cache.first();
@@ -113,7 +113,7 @@ async function checkOverdueJobs(client) {
       const alertChannel = getChannelByName(guild, config.CHANNELS.DISPATCH_ALERTS);
       if (alertChannel) {
         let msg = `🚨 **No-Show Alert** — Job #${job.id}\n` +
-          `Cleaner: ${job.assignedCleaner?.name || 'Unknown'}\n` +
+          `Worker: ${job.assignedWorker?.name || 'Unknown'}\n` +
           `Total No-Shows: ${result.totalNoShows}`;
 
         if (result.requiresManualReview) {
@@ -126,7 +126,7 @@ async function checkOverdueJobs(client) {
       }
     }
 
-    console.log(`🚨 No-show recorded for cleaner ${job.assignedId} on Job #${job.id}`);
+    console.log(`🚨 No-show recorded for Worker ${job.assignedId} on Job #${job.id}`);
   }
 
   return overdueJobs.length;

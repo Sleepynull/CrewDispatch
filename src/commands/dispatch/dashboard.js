@@ -27,7 +27,7 @@ module.exports = {
       pendingReview,
       completedThisWeek,
       flaggedJobs,
-      activeCleaners,
+      activeWorkers,
     ] = await Promise.all([
       prisma.job.count({ where: { status: 'OPEN' } }),
       prisma.job.count({ where: { status: 'CLAIMED' } }),
@@ -35,7 +35,7 @@ module.exports = {
       prisma.job.count({ where: { status: 'PENDING_REVIEW' } }),
       prisma.job.count({ where: { status: 'COMPLETED', updatedAt: { gte: weekStart } } }),
       prisma.job.count({ where: { status: 'FLAGGED' } }),
-      prisma.cleaner.count({ where: { status: 'ACTIVE' } }),
+      prisma.Worker.count({ where: { status: 'ACTIVE' } }),
     ]);
 
     // Late jobs — claimed/in-progress past their time window
@@ -71,7 +71,7 @@ module.exports = {
       flaggedJobs,
       lateJobs,
       noShowAlerts,
-      activeCleaners,
+      activeWorkers,
       weeklyRevenue,
     });
 

@@ -1,12 +1,12 @@
 const config = require('../config');
 const prisma = require('../db');
-const cleanerService = require('../services/cleanerService');
+const workerService = require('../services/workerService');
 const auditService = require('../services/auditService');
 const { jobEmbed } = require('../utils/embeds');
 const { getJobChannel, getChannelByName } = require('../utils/permissions');
 
 /**
- * Emergency dispatch — skip waves, send to Elite cleaners first.
+ * Emergency dispatch — skip waves, send to Elite Workers first.
  */
 async function dispatch(client, job) {
   const guild = client.guilds.cache.first();
@@ -19,24 +19,24 @@ async function dispatch(client, job) {
     details: { urgency: job.urgency },
   });
 
-  // Get all eligible cleaners
-  const eligible = await cleanerService.getEligibleForJob(job);
+  // Get all eligible Workers
+  const eligible = await workerService.getEligibleForJob(job);
   if (eligible.length === 0) {
     const alertChannel = getChannelByName(guild, config.CHANNELS.DISPATCH_ALERTS);
     if (alertChannel) {
-      await alertChannel.send(`🚨 **EMERGENCY** Job #${job.id} — No eligible cleaners found!`);
+      await alertChannel.send(`🚨 **EMERGENCY** Job #${job.id} — No eligible Workers found!`);
     }
     return;
   }
 
-  // Phase 1: Elite cleaners only
-  const eliteCleaners = eligible.filter((c) => c.tier === 'ELITE');
+  // Phase 1: Elite Workers only
+  const eliteWorkers = eligible.filter((c) => c.tier === 'ELITE');
   const { embed, row } = jobEmbed(job, 'EMERGENCY');
 
-  if (eliteCleaners.length > 0) {
-    for (const cleaner of eliteCleaners) {
+  if (eliteWorkers.length > 0) {
+    for (const Worker of eliteWorkers) {
       try {
-        const user = await client.users.fetch(cleaner.discordId);
+        const user = await client.users.fetch(Worker.discordId);
         if (user) {
           await user.send({
             content: '🚨 **EMERGENCY JOB** — Immediate response needed!',
@@ -45,11 +45,11 @@ async function dispatch(client, job) {
           });
         }
       } catch (err) {
-        console.error(`Failed to DM elite cleaner ${cleaner.discordId}:`, err.message);
+        console.error(`Failed to DM elite Worker ${Worker.discordId}:`, err.message);
       }
     }
 
-    console.log(`🚨 Emergency Phase 1: Sent to ${eliteCleaners.length} Elite cleaner(s) for Job #${job.id}`);
+    console.log(`🚨 Emergency Phase 1: Sent to ${eliteWorkers.length} Elite Worker(s) for Job #${job.id}`);
   }
 
   // Phase 2: After EMERGENCY_WINDOW, if still unclaimed, surge pay + full pool
@@ -72,9 +72,9 @@ async function dispatch(client, job) {
     const { embed: surgeEmbed, row: surgeRow } = jobEmbed(updatedJob, 'SURGE');
 
     // DM all eligible
-    for (const cleaner of eligible) {
+    for (const Worker of eligible) {
       try {
-        const user = await client.users.fetch(cleaner.discordId);
+        const user = await client.users.fetch(Worker.discordId);
         if (user) {
           await user.send({
             content: `🚨 **SURGE PAY** — Emergency job now paying **$${surgedPay.toFixed(2)}**!`,
@@ -83,12 +83,12 @@ async function dispatch(client, job) {
           });
         }
       } catch (err) {
-        console.error(`Failed to DM cleaner ${cleaner.discordId}:`, err.message);
+        console.error(`Failed to DM Worker ${Worker.discordId}:`, err.message);
       }
     }
 
     // Also post to city channel
-    const jobChannel = getJobChannel(guild, updatedJob.city?.name || 'austin');
+    const jobChannel = getJobChannel(guild, updatedJob.city?.name || 'your city');
     if (jobChannel) {
       await jobChannel.send({
         content: '🚨 **EMERGENCY — SURGE PAY ACTIVE**',
@@ -97,7 +97,7 @@ async function dispatch(client, job) {
       });
     }
 
-    console.log(`🚨 Emergency Phase 2: Surge pay ($${surgedPay.toFixed(2)}) for Job #${job.id}, notified ${eligible.length} cleaners`);
+    console.log(`🚨 Emergency Phase 2: Surge pay ($${surgedPay.toFixed(2)}) for Job #${job.id}, notified ${eligible.length} Workers`);
   }, config.EMERGENCY_WINDOW);
 }
 

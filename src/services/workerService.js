@@ -2,7 +2,7 @@ const prisma = require('../db');
 const { TIER_THRESHOLDS, ELITE_MIN_JOBS } = require('../utils/constants');
 
 /**
- * Register a new cleaner.
+ * Register a new Worker.
  */
 async function register({ discordId, name, cityName, serviceRadius, preferredTypes }) {
   // Find or create city
@@ -11,7 +11,7 @@ async function register({ discordId, name, cityName, serviceRadius, preferredTyp
     city = await prisma.city.create({ data: { name: cityName } });
   }
 
-  return prisma.cleaner.create({
+  return prisma.Worker.create({
     data: {
       discordId,
       name,
@@ -24,30 +24,30 @@ async function register({ discordId, name, cityName, serviceRadius, preferredTyp
 }
 
 /**
- * Get a cleaner by Discord ID.
+ * Get a Worker by Discord ID.
  */
 async function getByDiscordId(discordId) {
-  return prisma.cleaner.findUnique({
+  return prisma.Worker.findUnique({
     where: { discordId },
     include: { city: true },
   });
 }
 
 /**
- * Get a cleaner by internal ID.
+ * Get a Worker by internal ID.
  */
 async function getById(id) {
-  return prisma.cleaner.findUnique({
+  return prisma.Worker.findUnique({
     where: { id },
     include: { city: true },
   });
 }
 
 /**
- * Update cleaner profile fields.
+ * Update Worker profile fields.
  */
 async function update(id, data) {
-  return prisma.cleaner.update({
+  return prisma.Worker.update({
     where: { id },
     data,
     include: { city: true },
@@ -55,36 +55,36 @@ async function update(id, data) {
 }
 
 /**
- * Recalculate a cleaner's tier based on current rating and jobs.
+ * Recalculate a Worker's tier based on current rating and jobs.
  */
-async function recalculateTier(cleanerId) {
-  const cleaner = await prisma.cleaner.findUnique({ where: { id: cleanerId } });
-  if (!cleaner) return null;
+async function recalculateTier(WorkerId) {
+  const Worker = await prisma.Worker.findUnique({ where: { id: WorkerId } });
+  if (!Worker) return null;
 
   let tier = 'LIMITED';
-  if (cleaner.rating >= TIER_THRESHOLDS.ELITE && cleaner.totalJobsCompleted >= ELITE_MIN_JOBS) {
+  if (Worker.rating >= TIER_THRESHOLDS.ELITE && Worker.totalJobsCompleted >= ELITE_MIN_JOBS) {
     tier = 'ELITE';
-  } else if (cleaner.rating >= TIER_THRESHOLDS.STANDARD) {
+  } else if (Worker.rating >= TIER_THRESHOLDS.STANDARD) {
     tier = 'STANDARD';
   }
 
-  if (tier !== cleaner.tier) {
-    return prisma.cleaner.update({
-      where: { id: cleanerId },
+  if (tier !== Worker.tier) {
+    return prisma.Worker.update({
+      where: { id: WorkerId },
       data: { tier },
     });
   }
 
-  return cleaner;
+  return Worker;
 }
 
 /**
- * Get eligible cleaners for a job.
+ * Get eligible Workers for a job.
  */
 async function getEligibleForJob(job) {
   const now = new Date();
 
-  const cleaners = await prisma.cleaner.findMany({
+  const Workers = await prisma.Worker.findMany({
     where: {
       cityId: job.cityId,
       status: 'ACTIVE',
@@ -103,21 +103,21 @@ async function getEligibleForJob(job) {
     ],
   });
 
-  // Filter out cleaners at max concurrent jobs
+  // Filter out Workers at max concurrent jobs
   const eligible = [];
-  for (const cleaner of cleaners) {
+  for (const Worker of Workers) {
     const activeJobs = await prisma.job.count({
       where: {
-        assignedId: cleaner.id,
+        assignedId: Worker.id,
         status: { in: ['CLAIMED', 'IN_PROGRESS'] },
       },
     });
 
-    if (activeJobs < cleaner.maxConcurrentJobs) {
+    if (activeJobs < Worker.maxConcurrentJobs) {
       // Check schedule conflict — same time window
       const conflict = await prisma.job.findFirst({
         where: {
-          assignedId: cleaner.id,
+          assignedId: Worker.id,
           status: { in: ['CLAIMED', 'IN_PROGRESS'] },
           timeWindowStart: { lt: job.timeWindowEnd },
           timeWindowEnd: { gt: job.timeWindowStart },
@@ -125,7 +125,7 @@ async function getEligibleForJob(job) {
       });
 
       if (!conflict) {
-        eligible.push(cleaner);
+        eligible.push(Worker);
       }
     }
   }
@@ -134,12 +134,12 @@ async function getEligibleForJob(job) {
 }
 
 /**
- * Get a cleaner's active (claimed/in-progress) jobs.
+ * Get a Worker's active (claimed/in-progress) jobs.
  */
-async function getActiveJobs(cleanerId) {
+async function getActiveJobs(WorkerId) {
   return prisma.job.findMany({
     where: {
-      assignedId: cleanerId,
+      assignedId: WorkerId,
       status: { in: ['CLAIMED', 'IN_PROGRESS', 'PENDING_REVIEW'] },
     },
     include: { city: true },
@@ -148,10 +148,10 @@ async function getActiveJobs(cleanerId) {
 }
 
 /**
- * Get all cleaners for a city.
+ * Get all Workers for a city.
  */
 async function getByCityId(cityId) {
-  return prisma.cleaner.findMany({
+  return prisma.Worker.findMany({
     where: { cityId },
     include: { city: true },
     orderBy: { rating: 'desc' },

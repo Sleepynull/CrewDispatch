@@ -1,6 +1,6 @@
 const config = require('../config');
 const prisma = require('../db');
-const cleanerService = require('../services/cleanerService');
+const workerService = require('../services/workerService');
 const auditService = require('../services/auditService');
 const { jobEmbed } = require('../utils/embeds');
 const { getJobChannel, getChannelByName } = require('../utils/permissions');
@@ -27,14 +27,14 @@ async function distribute(client, job) {
     return;
   }
 
-  // Get eligible cleaners (already sorted by priority)
-  const eligible = await cleanerService.getEligibleForJob(job);
+  // Get eligible Workers (already sorted by priority)
+  const eligible = await workerService.getEligibleForJob(job);
 
   if (eligible.length === 0) {
-    // No eligible cleaners — alert dispatch
+    // No eligible Workers — alert dispatch
     const alertChannel = getChannelByName(guild, config.CHANNELS.DISPATCH_ALERTS);
     if (alertChannel) {
-      await alertChannel.send(`⚠️ **No eligible cleaners** for Job #${job.id} (${job.city?.name}). Manual assignment required.`);
+      await alertChannel.send(`⚠️ **No eligible Workers** for Job #${job.id} (${job.city?.name}). Manual assignment required.`);
     }
     return;
   }
@@ -91,20 +91,20 @@ async function runWave(client, guild, job, allEligible, waveNumber) {
   const { embed, row } = jobEmbed(job, waveNumber);
 
   // DM candidates
-  for (const cleaner of waveCandidates) {
+  for (const Worker of waveCandidates) {
     try {
-      const user = await client.users.fetch(cleaner.discordId);
+      const user = await client.users.fetch(Worker.discordId);
       if (user) {
         await user.send({ embeds: [embed], components: [row] });
       }
     } catch (err) {
-      console.error(`Failed to DM cleaner ${cleaner.discordId}:`, err.message);
+      console.error(`Failed to DM Worker ${Worker.discordId}:`, err.message);
     }
   }
 
   // Wave 2+ also post to city channel
   if (waveNumber >= 2) {
-    const jobChannel = getJobChannel(guild, job.city?.name || 'austin');
+    const jobChannel = getJobChannel(guild, job.city?.name || 'your city');
     if (jobChannel) {
       const msg = await jobChannel.send({ embeds: [embed], components: [row] });
       await prisma.job.update({
@@ -114,7 +114,7 @@ async function runWave(client, guild, job, allEligible, waveNumber) {
     }
   }
 
-  console.log(`📢 Wave ${waveNumber} sent for Job #${job.id} to ${waveCandidates.length} cleaner(s)`);
+  console.log(`📢 Wave ${waveNumber} sent for Job #${job.id} to ${waveCandidates.length} Worker(s)`);
 
   // Set timer for next wave or escalation
   const timer = setTimeout(async () => {
@@ -137,7 +137,7 @@ async function runWave(client, guild, job, allEligible, waveNumber) {
       if (alertChannel) {
         await alertChannel.send(
           `🚨 **Job #${job.id} unclaimed after all 3 waves.** ` +
-          `${allEligible.length} cleaners were notified. Manual assignment required.`
+          `${allEligible.length} Workers were notified. Manual assignment required.`
         );
       }
     }

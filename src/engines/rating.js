@@ -1,16 +1,16 @@
 const prisma = require('../db');
 const config = require('../config');
 const { SCORE_WEIGHTS } = require('../utils/constants');
-const cleanerService = require('../services/cleanerService');
+const workerService = require('../services/workerService');
 
 /**
- * Score a completed job and update the cleaner's rolling rating.
+ * Score a completed job and update the Worker's rolling rating.
  * Called after dispatch approves a job.
  */
 async function scoreJob(jobId) {
   const job = await prisma.job.findUnique({
     where: { id: jobId },
-    include: { assignedCleaner: true },
+    include: { assignedWorker: true },
   });
 
   if (!job || !job.assignedId) return null;
@@ -53,7 +53,7 @@ async function scoreJob(jobId) {
   const jobScore = await prisma.jobScore.create({
     data: {
       jobId,
-      cleanerId: job.assignedId,
+      WorkerId: job.assignedId,
       onTimeScore,
       checklistScore,
       photoScore,
@@ -63,18 +63,18 @@ async function scoreJob(jobId) {
     },
   });
 
-  // ── Update cleaner's rolling average ──
-  await updateCleanerRating(job.assignedId);
+  // ── Update Worker's rolling average ──
+  await updateWorkerRating(job.assignedId);
 
   return jobScore;
 }
 
 /**
- * Recalculate cleaner rating as rolling average of last N jobs.
+ * Recalculate Worker rating as rolling average of last N jobs.
  */
-async function updateCleanerRating(cleanerId) {
+async function updateWorkerRating(WorkerId) {
   const recentScores = await prisma.jobScore.findMany({
-    where: { cleanerId },
+    where: { WorkerId },
     orderBy: { createdAt: 'desc' },
     take: config.ROLLING_WINDOW,
   });
@@ -88,8 +88,8 @@ async function updateCleanerRating(cleanerId) {
     (recentScores.filter((s) => s.onTimeScore >= SCORE_WEIGHTS.ON_TIME * 0.8).length /
       recentScores.length) * 100;
 
-  await prisma.cleaner.update({
-    where: { id: cleanerId },
+  await prisma.Worker.update({
+    where: { id: WorkerId },
     data: {
       rating: Math.round(avgRating * 100) / 100,
       onTimePercent: Math.round(avgOnTimePercent * 10) / 10,
@@ -97,7 +97,7 @@ async function updateCleanerRating(cleanerId) {
   });
 
   // Recalculate tier
-  await cleanerService.recalculateTier(cleanerId);
+  await workerService.recalculateTier(WorkerId);
 }
 
-module.exports = { scoreJob, updateCleanerRating };
+module.exports = { scoreJob, updateWorkerRating };

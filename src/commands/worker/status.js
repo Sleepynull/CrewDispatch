@@ -1,10 +1,10 @@
 const { SlashCommandBuilder } = require('discord.js');
-const cleanerService = require('../../services/cleanerService');
+const workerService = require('../../services/workerService');
 const auditService = require('../../services/auditService');
 
 module.exports = {
   data: new SlashCommandBuilder()
-    .setName('cleaner-status')
+    .setName('Worker-status')
     .setDescription('Set your availability status')
     .addStringOption((opt) =>
       opt
@@ -18,13 +18,13 @@ module.exports = {
     ),
 
   async execute(interaction) {
-    const cleaner = await cleanerService.getByDiscordId(interaction.user.id);
-    if (!cleaner) {
-      return interaction.reply({ content: '❌ Not registered. Use `/register-cleaner`.', ephemeral: true });
+    const Worker = await workerService.getByDiscordId(interaction.user.id);
+    if (!Worker) {
+      return interaction.reply({ content: '❌ Not registered. Use `/register-Worker`.', ephemeral: true });
     }
 
     // Can't self-reactivate from suspension
-    if (cleaner.status === 'SUSPENDED') {
+    if (Worker.status === 'SUSPENDED') {
       return interaction.reply({
         content: '❌ Your account is suspended. Contact a Dispatch Manager.',
         ephemeral: true,
@@ -32,13 +32,13 @@ module.exports = {
     }
 
     const newStatus = interaction.options.getString('status');
-    await cleanerService.update(cleaner.id, { status: newStatus });
+    await workerService.update(Worker.id, { status: newStatus });
 
-    const action = newStatus === 'ACTIVE' ? 'CLEANER_REACTIVATED' : 'CLEANER_REMOVED';
+    const action = newStatus === 'ACTIVE' ? 'Worker_REACTIVATED' : 'Worker_REMOVED';
     await auditService.log({
       action,
       actorId: interaction.user.id,
-      targetId: String(cleaner.id),
+      targetId: String(Worker.id),
     });
 
     const emoji = newStatus === 'ACTIVE' ? '🟢' : '⚫';

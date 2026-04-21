@@ -10,7 +10,7 @@ module.exports = {
       opt.setName('action').setDescription('Filter by action type (e.g. JOB_CREATED)').setRequired(false)
     )
     .addStringOption((opt) =>
-      opt.setName('target').setDescription('Filter by target ID (job or cleaner ID)').setRequired(false)
+      opt.setName('target').setDescription('Filter by target ID (job or Worker ID)').setRequired(false)
     )
     .addIntegerOption((opt) =>
       opt.setName('limit').setDescription('Number of entries (default: 15)').setRequired(false)
