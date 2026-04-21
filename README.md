@@ -20,9 +20,9 @@ Discord-based workforce dispatch platform for managing 50+ workers across multip
 ### Worker Commands
 | Command | Description |
 |---------|-------------|
-| `/register-Worker` | Register as a Worker |
-| `/Worker-profile` | View your profile |
-| `/Worker-status` | Set active/inactive |
+| `/register-worker` | Register as a worker |
+| `/worker-profile` | View your profile |
+| `/worker-status` | Set active/inactive |
 | `/my-jobs` | View your active jobs |
 
 ### Job Commands (Dispatch Manager)
@@ -39,48 +39,65 @@ Discord-based workforce dispatch platform for managing 50+ workers across multip
 | `/dashboard` | View dispatch dashboard |
 | `/payout-report` | View/approve weekly payouts |
 | `/audit-log` | Query the audit trail |
-| `/suspend-Worker` | Suspend/reactivate a Worker |
+| `/suspend-worker` | Suspend/reactivate a worker |
 
 ## Setup
 
 ### Prerequisites
 - Node.js 18+
 - PostgreSQL database
-- Discord Bot Token (from [Discord Developer Portal](https://discord.com/developers/applications))
+- Discord Bot Token
 
-### 1. Clone & Install
+### 1. Create a Discord Application
+1. Go to the [Discord Developer Portal](https://discord.com/developers/applications)
+2. Click **New Application** → name it (e.g. "CrewDispatch") → Create
+3. Go to the **Bot** tab → click **Reset Token** → copy and save the token (`DISCORD_TOKEN`)
+4. On the same **Bot** tab, enable these **Privileged Gateway Intents**:
+   - Server Members Intent
+   - Message Content Intent
+5. Go to the **OAuth2** tab → copy the **Client ID** (`CLIENT_ID`)
+6. To generate a bot invite link: **OAuth2 → URL Generator** → select scopes `bot` + `applications.commands` → select permissions: `Send Messages`, `Embed Links`, `Read Message History`, `Use Slash Commands` → copy the generated URL and open it in your browser to add the bot to your server
+7. In Discord, right-click your server name → **Copy Server ID** (`GUILD_ID`). If you don't see this option, enable Developer Mode in Discord Settings → Advanced.
+
+### 2. Clone & Install
 ```bash
-git clone <your-repo-url>
-cd CrewDispatchDispatchBot
+git clone https://github.com/Sleepynull/CrewDispatch.git
+cd CrewDispatch
 npm install
 ```
 
-### 2. Configure Environment
+### 3. Configure Environment
 ```bash
 cp .env.example .env
-# Edit .env with your values
+```
+Edit `.env` and fill in your values:
+```
+DISCORD_TOKEN=your_bot_token
+CLIENT_ID=your_client_id
+GUILD_ID=your_server_id
+DATABASE_URL=postgresql://user:password@host:5432/dbname
 ```
 
-### 3. Database Setup
+### 4. Database Setup
 ```bash
 npx prisma migrate dev --name init
 npx prisma generate
 ```
 
-### 4. Register Slash Commands
+### 5. Register Slash Commands
 ```bash
 npm run deploy-commands
 ```
 
-### 5. Run
+### 6. Run
 ```bash
 npm start
 ```
 
 ## Discord Server Setup
 
-Create these channels:
-- `#available-jobs-your city` (and future cities)
+Create these channels in your Discord server:
+- `#available-jobs-<city>` (e.g. `#available-jobs-dallas`, one per city)
 - `#job-photo-submissions`
 - `#dispatch-alerts`
 - `#dispatch-payouts`
@@ -106,7 +123,7 @@ src/
 ├── index.js              # Bot entry, client setup
 ├── config.js             # Environment configuration
 ├── db.js                 # Prisma client
-├── commands/             # Slash commands (Worker, job, dispatch)
+├── commands/             # Slash commands (worker, job, dispatch)
 ├── engines/              # Core business logic
 │   ├── distribution.js   # 3-wave distribution
 │   ├── claim.js          # Reservation + confirmation
